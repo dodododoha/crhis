@@ -563,7 +563,10 @@ function renderTelestrationPage() {
         <div class="game-section fade-in">
             <div class="game-card">
                 <h2 class="game-title">🎨 그림 전화 게임</h2>
-                <p class="mb-6">제시어 → 그림 → 문장 → 그림 순서로 돌아가는 재미있는 게임이에요!</p>
+                <p class="mb-6">
+                    각자 제시어를 하나씩 만들고, 그 제시어가 모든 사람을 한 바퀴 돌아요!<br>
+                    제시어 → 그림 → 문장 → 그림 → 문장 순서로 변천되는 재미있는 게임이에요! 😄
+                </p>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <button class="btn btn-primary btn-lg" onclick="render('telestration-setup')">
@@ -593,7 +596,12 @@ function renderTelestrationSetupPage() {
         <div class="game-section fade-in">
             <div class="game-card">
                 <h2 class="game-title">🎮 참여자 설정</h2>
-                <p class="mb-6">게임에 참여할 사람들의 이름을 순서대로 입력해주세요.</p>
+                <p class="mb-6">
+                    게임에 참여할 사람들의 이름을 순서대로 입력해주세요.<br>
+                    <small class="text-gray-600">
+                        💡 각자 제시어를 1개씩 만들고, 그 제시어가 모든 사람을 한 바퀴 돌아요!
+                    </small>
+                </p>
                 
                 <div id="playersList" class="space-y-2 mb-6">
                     <div class="flex items-center gap-2">
@@ -880,8 +888,12 @@ function handleTouchStart(e) {
     isDrawing = true;
     const rect = canvas.getBoundingClientRect();
     const touch = e.touches[0];
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (touch.clientX - rect.left) * scaleX;
+    const y = (touch.clientY - rect.top) * scaleY;
     ctx.beginPath();
-    ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
+    ctx.moveTo(x, y);
 }
 
 function handleTouchMove(e) {
@@ -889,7 +901,11 @@ function handleTouchMove(e) {
     if (!isDrawing) return;
     const rect = canvas.getBoundingClientRect();
     const touch = e.touches[0];
-    ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (touch.clientX - rect.left) * scaleX;
+    const y = (touch.clientY - rect.top) * scaleY;
+    ctx.lineTo(x, y);
     ctx.stroke();
 }
 
