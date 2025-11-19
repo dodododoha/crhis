@@ -52,19 +52,20 @@ body {
     z-index: 100;
     animation: fly 15s linear infinite;
     pointer-events: none;
+    transform: scaleX(1);
 }
 
 @keyframes fly {
     0% {
         left: -100px;
-        transform: translateY(0);
+        transform: scaleX(1) translateY(0);
     }
     50% {
-        transform: translateY(-20px);
+        transform: scaleX(1) translateY(-20px);
     }
     100% {
         left: calc(100% + 100px);
-        transform: translateY(0);
+        transform: scaleX(1) translateY(0);
     }
 }
 
@@ -296,11 +297,19 @@ body {
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    position: relative;
 }
 
 .house:hover {
     transform: translateY(-10px) scale(1.05);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.house-decoration {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 2rem;
 }
 
 .house-icon {
