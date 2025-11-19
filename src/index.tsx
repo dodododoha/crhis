@@ -29,6 +29,7 @@ app.get('/', (c) => {
         <!-- 메인 컨테이너 -->
         <div id="app"></div>
         
+        <script src="/static/telestration-new.js"></script>
         <script src="/static/app.js"></script>
     </body>
     </html>

@@ -136,6 +136,9 @@ function render(page, data = {}) {
         case 'telestration-setup':
             app.innerHTML = renderTelestrationSetupPage();
             break;
+        case 'telestration-input-prompt':
+            app.innerHTML = renderTelestrationInputPromptPage();
+            break;
         case 'telestration-play':
             app.innerHTML = renderTelestrationPlayPage();
             break;
@@ -1686,19 +1689,13 @@ function deletePhoto(index) {
 function initializePage(page, data) {
     switch (page) {
         case 'telestration-setup':
-            playerCount = 1;
+            selectedPlayers = new Set();
             break;
         case 'telestration-play':
             setTimeout(() => {
-                const game = Storage.getCurrentGame();
-                if (game) {
-                    const currentRound = game.rounds[game.currentRound];
-                    const isFirstTurn = currentRound.entries.length === 0;
-                    const isDrawTurn = isFirstTurn || currentRound.entries.length % 2 === 1;
-                    
-                    if (isDrawTurn) {
-                        initCanvas();
-                    }
+                const canvas = document.getElementById('drawCanvas');
+                if (canvas) {
+                    initDrawCanvas();
                 }
             }, 100);
             break;
