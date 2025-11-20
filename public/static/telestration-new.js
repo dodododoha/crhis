@@ -1,7 +1,9 @@
 // ==========================================
-// 텔레스트레이션 - 완전 재구현
-// 제시어가 플레이어를 순환하는 방식
+// 텔레스트레이션 게임 - 실시간 멀티플레이
 // ==========================================
+
+// 게임 상태 관리
+let telestrationPollInterval = null;
 
 // ==========================================
 // 텔레스트레이션 메인 페이지
@@ -9,7 +11,7 @@
 function renderTelestrationPage() {
     return `
         <div class="nav-bar">
-            <div class="nav-title">📱 텔레스트레이션</div>
+            <div class="nav-title">📱 텔레스트레이션 게임</div>
             <div class="nav-buttons">
                 <button class="btn btn-secondary" onclick="render('hero')">← 돌아가기</button>
             </div>
@@ -17,22 +19,24 @@ function renderTelestrationPage() {
         
         <div class="game-section fade-in">
             <div class="game-card">
-                <h2 class="game-title">🎨 그림 전화 게임</h2>
+                <h2 class="game-title">🎨 텔레스트레이션 게임</h2>
                 <p class="mb-6">
-                    각자 제시어를 하나씩 만들고, 그 제시어가 모든 사람을 한 바퀴 돌아요!<br>
-                    <strong>제시어 → 그림 → 문장 → 그림 → 문장</strong> 순서로 변천되는 재미있는 게임! 😄
+                    친구들과 함께 그림과 글을 번갈아가며 만드는 재미있는 게임이에요!<br>
+                    제시어가 어떻게 변형되는지 확인해보세요! 😄
                 </p>
                 
                 <div class="card mb-6" style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);">
-                    <h3 class="text-lg font-bold mb-2">📋 게임 방식</h3>
-                    <ol class="list-decimal list-inside space-y-1 text-sm">
-                        <li>방장이 참여자를 선택해요</li>
-                        <li>각자 제시어를 직접 입력해요</li>
-                        <li>제시어가 다음 사람에게 넘어가요</li>
-                        <li>그림이 오면 → 글로 추측</li>
-                        <li>글이 오면 → 그림으로 그리기</li>
-                        <li>한 바퀴 돌면 변천사 확인!</li>
+                    <h3 class="text-lg font-bold mb-3">📋 게임 룰</h3>
+                    <ol class="list-decimal list-inside space-y-2 text-sm">
+                        <li><strong>제시어 선택:</strong> 각자 하나씩 제시어를 입력해요</li>
+                        <li><strong>그림 그리기:</strong> 제시어를 보고 그림을 그려요</li>
+                        <li><strong>글 작성:</strong> 그림을 보고 무엇인지 추측해서 글로 적어요</li>
+                        <li><strong>반복:</strong> 그림 → 글 → 그림 → 글 순서로 계속 진행돼요</li>
+                        <li><strong>결과 확인:</strong> 모든 참여자가 한 바퀴 돌면 변천사를 확인할 수 있어요!</li>
                     </ol>
+                    <p class="mt-3 text-xs text-gray-600">
+                        💡 각 턴마다 제한 시간이 있어요. 시간 내에 완료해주세요!
+                    </p>
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -53,6 +57,8 @@ function renderTelestrationPage() {
 // ==========================================
 function renderTelestrationSetupPage() {
     const allUsers = Storage.getUsers();
+    const currentUser = AppState.currentUser;
+    const isHost = currentUser === '강예은' || currentUser === '예은';
     
     return `
         <div class="nav-bar">
@@ -64,32 +70,57 @@ function renderTelestrationSetupPage() {
         
         <div class="game-section fade-in">
             <div class="game-card">
-                <h2 class="game-title">🎮 참여자 선택</h2>
+                <h2 class="game-title">🎮 참여자 선택 및 순서 설정</h2>
+                ${isHost ? `
+                    <div class="card mb-4" style="background: linear-gradient(135deg, #fff9c4 0%, #ffccbc 100%);">
+                        <p class="text-sm font-bold">👑 방장 권한: 참여자 ON/OFF를 제어할 수 있어요</p>
+                    </div>
+                ` : ''}
                 <p class="mb-6">
-                    등록된 사용자 중 게임에 참여할 사람을 선택해주세요.<br>
+                    ${isHost ? '게임에 참여할 사람을 선택하고,' : '게임에 참여할 사람을 확인하고,'}<br>
+                    <strong>드래그 앤 드롭으로 순서를 정해주세요!</strong><br>
                     <small class="text-gray-600">💡 최소 2명 이상 필요해요!</small>
                 </p>
                 
-                <div id="usersList" class="space-y-3 mb-6">
-                    ${allUsers.map((user, index) => `
-                        <div class="card flex items-center justify-between p-4">
-                            <div class="flex items-center gap-3">
-                                <div class="text-2xl">👤</div>
-                                <div>
-                                    <div class="font-bold">${user.name}</div>
-                                    <div class="text-sm text-gray-600">${user.birth}</div>
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold mb-3">1️⃣ 참여자 선택</h3>
+                    <div id="usersList" class="space-y-3 mb-6">
+                        ${allUsers.map((user, index) => {
+                            const isOnline = user.name === currentUser; // 간단히 현재 로그인한 사용자만 온라인으로 표시
+                            return `
+                                <div class="card flex items-center justify-between p-4 ${!isOnline ? 'opacity-60' : ''}">
+                                    <div class="flex items-center gap-3">
+                                        <div class="text-2xl">${isOnline ? '🟢' : '⚪'} 👤</div>
+                                        <div>
+                                            <div class="font-bold">${user.name}${isOnline ? ' (나)' : ''}</div>
+                                            <div class="text-sm text-gray-600">${isOnline ? '온라인' : '오프라인'}</div>
+                                        </div>
+                                    </div>
+                                    ${isHost ? `
+                                        <button 
+                                            class="btn btn-toggle" 
+                                            id="toggle-${index}"
+                                            data-username="${user.name}"
+                                            onclick="togglePlayer(${index}, '${user.name}', ${isOnline})"
+                                            style="background: #ddd; color: #666;"
+                                            ${!isOnline ? 'disabled title="로그인한 사용자만 ON 할 수 있어요"' : ''}>
+                                            OFF
+                                        </button>
+                                    ` : `
+                                        <span class="text-sm text-gray-500">${isOnline ? '참여 중' : '대기 중'}</span>
+                                    `}
                                 </div>
-                            </div>
-                            <button 
-                                class="btn btn-toggle" 
-                                id="toggle-${index}"
-                                data-username="${user.name}"
-                                onclick="togglePlayer(${index}, '${user.name}')"
-                                style="background: #ddd; color: #666;">
-                                OFF
-                            </button>
-                        </div>
-                    `).join('')}
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold mb-3">2️⃣ 참여자 순서 정하기</h3>
+                    <p class="text-sm text-gray-600 mb-3">아래에서 선택한 참여자들을 드래그해서 순서를 정해주세요!</p>
+                    <div id="playerOrderList" class="space-y-2 min-h-[100px] p-4 border-2 border-dashed border-gray-300 rounded-lg">
+                        <p class="text-center text-gray-400">참여자를 선택하면 여기에 표시됩니다</p>
+                    </div>
                 </div>
                 
                 <div class="mb-6">
@@ -100,9 +131,6 @@ function renderTelestrationSetupPage() {
                         </label>
                         <label class="flex items-center gap-2">
                             <input type="radio" name="timerDuration" value="60"> 60초
-                        </label>
-                        <label class="flex items-center gap-2">
-                            <input type="radio" name="timerDuration" value="90"> 90초
                         </label>
                     </div>
                 </div>
@@ -116,55 +144,185 @@ function renderTelestrationSetupPage() {
 }
 
 let selectedPlayers = new Set();
+let playerOrder = [];
+let playerActiveStatus = {}; // { username: isActive }
 
-function togglePlayer(index, username) {
+function togglePlayer(index, username, isOnline) {
+    if (!isOnline) {
+        alert('로그인한 사용자만 ON 할 수 있어요!');
+        return;
+    }
+    
     const button = document.getElementById(`toggle-${index}`);
+    const orderList = document.getElementById('playerOrderList');
     
     if (selectedPlayers.has(username)) {
         selectedPlayers.delete(username);
+        playerActiveStatus[username] = false;
         button.textContent = 'OFF';
         button.style.background = '#ddd';
         button.style.color = '#666';
+        
+        // 순서 리스트에서 제거
+        playerOrder = playerOrder.filter(p => p !== username);
+        updatePlayerOrderList();
     } else {
         selectedPlayers.add(username);
+        playerActiveStatus[username] = true;
         button.textContent = 'ON';
         button.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
         button.style.color = 'white';
+        
+        // 순서 리스트에 추가
+        playerOrder.push(username);
+        updatePlayerOrderList();
     }
 }
 
-function startNewTelestrationGame() {
-    const players = Array.from(selectedPlayers);
+function updatePlayerOrderList() {
+    const orderList = document.getElementById('playerOrderList');
     
-    if (players.length < 2) {
-        alert('최소 2명 이상을 선택해주세요!');
+    if (playerOrder.length === 0) {
+        orderList.innerHTML = '<p class="text-center text-gray-400">참여자를 선택하면 여기에 표시됩니다</p>';
+        return;
+    }
+    
+    orderList.innerHTML = playerOrder.map((player, index) => `
+        <div class="player-order-item card p-3 flex items-center justify-between cursor-move" 
+             draggable="true" 
+             data-index="${index}"
+             data-player="${player}"
+             ondragstart="handlePlayerDragStart(event)"
+             ondragover="handlePlayerDragOver(event)"
+             ondrop="handlePlayerDrop(event)"
+             ondragend="handlePlayerDragEnd(event)">
+            <div class="flex items-center gap-3">
+                <div class="text-xl">${index + 1}.</div>
+                <div class="font-bold">${player}</div>
+            </div>
+            <button class="btn btn-sm" onclick="removeFromOrder('${player}')" style="background: #f44336; color: white; padding: 4px 12px;">✕</button>
+        </div>
+    `).join('');
+}
+
+let draggedPlayerIndex = null;
+
+function handlePlayerDragStart(e) {
+    draggedPlayerIndex = parseInt(e.target.dataset.index);
+    e.target.style.opacity = '0.5';
+}
+
+function handlePlayerDragOver(e) {
+    e.preventDefault();
+    e.target.closest('.player-order-item')?.classList.add('drag-over');
+}
+
+function handlePlayerDrop(e) {
+    e.preventDefault();
+    const targetItem = e.target.closest('.player-order-item');
+    if (!targetItem) return;
+    
+    const targetIndex = parseInt(targetItem.dataset.index);
+    
+    if (draggedPlayerIndex !== null && draggedPlayerIndex !== targetIndex) {
+        // 배열 순서 변경
+        const [removed] = playerOrder.splice(draggedPlayerIndex, 1);
+        playerOrder.splice(targetIndex, 0, removed);
+        updatePlayerOrderList();
+    }
+    
+    document.querySelectorAll('.player-order-item').forEach(item => {
+        item.classList.remove('drag-over');
+    });
+}
+
+function handlePlayerDragEnd(e) {
+    e.target.style.opacity = '1';
+    document.querySelectorAll('.player-order-item').forEach(item => {
+        item.classList.remove('drag-over');
+    });
+    draggedPlayerIndex = null;
+}
+
+function removeFromOrder(player) {
+    playerOrder = playerOrder.filter(p => p !== player);
+    selectedPlayers.delete(player);
+    
+    // 토글 버튼도 업데이트
+    const allUsers = Storage.getUsers();
+    allUsers.forEach((user, index) => {
+        if (user.name === player) {
+            const button = document.getElementById(`toggle-${index}`);
+            if (button) {
+                button.textContent = 'OFF';
+                button.style.background = '#ddd';
+                button.style.color = '#666';
+            }
+        }
+    });
+    
+    updatePlayerOrderList();
+}
+
+function startNewTelestrationGame() {
+    if (playerOrder.length < 2) {
+        alert('최소 2명 이상을 선택하고 순서를 정해주세요!');
         return;
     }
     
     const timerDuration = parseInt(document.querySelector('input[name="timerDuration"]:checked').value);
+    const currentUser = AppState.currentUser;
+    const isHost = currentUser === '강예은' || currentUser === '예은';
     
-    // 새로운 게임 구조 - documents 기반
+    // 플레이어 정보 생성
+    const players = playerOrder.map((name, index) => ({
+        id: `player_${index}`,
+        name: name,
+        isOnline: name === currentUser, // 간단히 현재 로그인한 사용자만 온라인
+        isActive: playerActiveStatus[name] || false
+    }));
+    
+    // 활성화된 플레이어만 필터링
+    const activePlayers = players.filter(p => p.isActive);
+    const activePlayerNames = activePlayers.map(p => p.name);
+    
+    if (activePlayerNames.length < 2) {
+        alert('최소 2명 이상의 활성화된 참여자가 필요해요!');
+        return;
+    }
+    
+    // 게임 구조 생성
     const game = {
-        players: players,
-        documents: [],  // 각 플레이어당 1개의 제시어 문서
-        currentRound: 0,  // 현재 라운드 (0: 제시어 입력, 1~n: 순환)
-        timerDuration: timerDuration,
-        startedAt: new Date().toISOString()
+        id: `game_${Date.now()}`,
+        playerOrder: activePlayerNames,  // 활성화된 플레이어 순서
+        players: activePlayers,
+        promptChains: [],  // PromptChain 배열
+        currentTurnIndex: 0,
+        totalTurns: 0,  // 나중에 계산
+        status: 'waiting',  // 'waiting' | 'playing' | 'finished'
+        turnTimeLimitSec: timerDuration,
+        startedAt: new Date().toISOString(),
+        host: isHost ? currentUser : null
     };
     
-    // 각 플레이어당 하나의 문서 생성
-    players.forEach(player => {
-        game.documents.push({
-            origin: player,           // 제시어를 만든 사람
-            prompt: '',               // 제시어 (비공개)
-            promptRevealed: false,    // 정답 공개 여부
-            currentHolder: player,    // 현재 문서를 가진 사람
-            steps: []                 // 변천 과정
+    // 각 활성 플레이어당 하나의 PromptChain 생성
+    activePlayerNames.forEach((playerName, index) => {
+        game.promptChains.push({
+            id: `chain_${index}`,
+            ownerPlayerId: playerName,
+            promptText: '',  // 나중에 입력
+            steps: []
         });
     });
     
+    // 총 턴 수 계산: 각 체인당 (플레이어 수 * 2 - 1) 턴
+    // 예: 4명이면 각 체인당 7턴 (그림4 + 글3)
+    game.totalTurns = activePlayerNames.length * (activePlayerNames.length * 2 - 1);
+    
     Storage.saveCurrentGame(game);
     selectedPlayers.clear();
+    playerOrder = [];
+    playerActiveStatus = {};
     
     render('telestration-input-prompt');
 }
@@ -179,10 +337,10 @@ function renderTelestrationInputPromptPage() {
         return;
     }
     
-    // 현재 사용자의 문서 찾기
-    const myDocument = game.documents.find(doc => doc.origin === AppState.currentUser);
+    // 현재 사용자의 체인 찾기
+    const myChain = game.promptChains.find(chain => chain.ownerPlayerId === AppState.currentUser);
     
-    if (!myDocument) {
+    if (!myChain) {
         return `
             <div class="nav-bar">
                 <div class="nav-title">📱 제시어 입력</div>
@@ -197,7 +355,7 @@ function renderTelestrationInputPromptPage() {
         `;
     }
     
-    if (myDocument.prompt) {
+    if (myChain.promptText) {
         return `
             <div class="nav-bar">
                 <div class="nav-title">📱 제시어 입력 완료</div>
@@ -282,10 +440,10 @@ function submitPrompt() {
     }
     
     const game = Storage.getCurrentGame();
-    const myDocument = game.documents.find(doc => doc.origin === AppState.currentUser);
+    const myChain = game.promptChains.find(chain => chain.ownerPlayerId === AppState.currentUser);
     
-    if (myDocument) {
-        myDocument.prompt = prompt;
+    if (myChain) {
+        myChain.promptText = prompt;
         Storage.saveCurrentGame(game);
         playSound('success');
         render('telestration-input-prompt');
@@ -294,23 +452,62 @@ function submitPrompt() {
 
 function checkAllPromptsReady() {
     const game = Storage.getCurrentGame();
-    const allReady = game.documents.every(doc => doc.prompt !== '');
+    const allReady = game.promptChains.every(chain => chain.promptText !== '');
     
     if (allReady) {
-        alert('모두 완료되었어요! 이제 첫 번째 라운드를 시작할 수 있어요! 🎉');
-        // 문서 순환 시작 - 각 문서를 다음 사람에게 전달
-        game.documents.forEach((doc, index) => {
-            const currentIndex = game.players.indexOf(doc.currentHolder);
-            const nextIndex = (currentIndex + 1) % game.players.length;
-            doc.currentHolder = game.players[nextIndex];
-        });
-        game.currentRound = 1;
+        alert('모두 완료되었어요! 이제 게임을 시작할 수 있어요! 🎉');
+        // 게임 시작
+        game.status = 'playing';
+        game.currentTurnIndex = 0;
         Storage.saveCurrentGame(game);
+        
+        // 폴링 시작
+        startTelestrationPolling();
+        
         render('telestration-play');
     } else {
-        const notReady = game.documents.filter(doc => !doc.prompt).map(doc => doc.origin);
+        const notReady = game.promptChains.filter(chain => !chain.promptText).map(chain => chain.ownerPlayerId);
         alert(`아직 제시어를 입력하지 않은 사람:\n${notReady.join(', ')}`);
     }
+}
+
+// ==========================================
+// 턴 계산 유틸리티 함수
+// ==========================================
+function calculateCurrentTurn(game) {
+    if (game.status !== 'playing' || game.currentTurnIndex >= game.totalTurns) {
+        return null;
+    }
+    
+    const numPlayers = game.playerOrder.length;
+    const turnsPerChain = numPlayers * 2 - 1; // 각 체인당 턴 수
+    
+    // 현재 턴이 어느 체인의 몇 번째 턴인지 계산
+    const chainIndex = Math.floor(game.currentTurnIndex / turnsPerChain);
+    const turnInChain = game.currentTurnIndex % turnsPerChain;
+    
+    const chain = game.promptChains[chainIndex];
+    if (!chain) return null;
+    
+    // 체인 내에서 몇 번째 플레이어 차례인지 계산
+    const playerIndexInChain = Math.floor(turnInChain / 2);
+    const mode = turnInChain % 2 === 0 ? 'draw' : 'guess';
+    
+    // 플레이어 순서에 따라 현재 플레이어 결정
+    const currentPlayerIndex = (chainIndex + playerIndexInChain) % numPlayers;
+    const currentPlayer = game.playerOrder[currentPlayerIndex];
+    
+    // 이전 단계 찾기
+    const lastStep = chain.steps.length > 0 ? chain.steps[chain.steps.length - 1] : null;
+    
+    return {
+        chainIndex,
+        chain,
+        mode,
+        currentPlayer,
+        stepIndex: chain.steps.length,
+        lastStep
+    };
 }
 
 // ==========================================
@@ -323,10 +520,7 @@ function renderTelestrationPlayPage() {
         return;
     }
     
-    // 현재 사용자가 가진 문서 찾기
-    const myDocument = game.documents.find(doc => doc.currentHolder === AppState.currentUser);
-    
-    if (!myDocument) {
+    if (game.status === 'waiting') {
         return `
             <div class="nav-bar">
                 <div class="nav-title">📱 텔레스트레이션</div>
@@ -334,24 +528,72 @@ function renderTelestrationPlayPage() {
             <div class="game-section fade-in">
                 <div class="game-card text-center">
                     <h2 class="game-title">⏳ 대기 중...</h2>
-                    <p class="mb-6">현재 차례가 아니에요. 다른 참여자들을 기다려주세요!</p>
-                    <button class="btn btn-secondary" onclick="render('telestration')">← 나가기</button>
+                    <p class="mb-6">모든 참여자가 제시어를 입력할 때까지 기다려주세요!</p>
+                    <button class="btn btn-success" onclick="checkAllPromptsReady()">
+                        🔄 제시어 입력 확인
+                    </button>
+                    <button class="btn btn-secondary ml-2" onclick="render('telestration')">
+                        ← 나가기
+                    </button>
                 </div>
             </div>
         `;
     }
     
-    // 현재 문서의 마지막 단계 확인
-    const lastStep = myDocument.steps[myDocument.steps.length - 1];
-    const isFirstTurn = myDocument.steps.length === 0;
+    if (game.status === 'finished') {
+        finishTelestrationGame(game);
+        return '';
+    }
     
-    // 첫 턴이면 무조건 그림
-    // 아니면 마지막이 'draw'면 'text', 'text'면 'draw'
-    const currentType = isFirstTurn ? 'draw' : (lastStep.type === 'draw' ? 'text' : 'draw');
+    const turnInfo = calculateCurrentTurn(game);
     
-    // 이미 이번 라운드에 제출했는지 확인
-    const alreadySubmitted = myDocument.steps.some(
-        step => step.user === AppState.currentUser && step.round === game.currentRound
+    if (!turnInfo) {
+        return `
+            <div class="nav-bar">
+                <div class="nav-title">📱 텔레스트레이션</div>
+            </div>
+            <div class="game-section fade-in">
+                <div class="game-card text-center">
+                    <h2 class="game-title">🎉 게임 완료!</h2>
+                    <p class="mb-6">모든 턴이 완료되었어요!</p>
+                    <button class="btn btn-primary" onclick="render('telestration-history')">
+                        📚 변천사 보기
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // 현재 사용자의 차례인지 확인
+    if (turnInfo.currentPlayer !== AppState.currentUser) {
+        return `
+            <div class="nav-bar">
+                <div class="nav-title">📱 텔레스트레이션</div>
+            </div>
+            <div class="game-section fade-in">
+                <div class="game-card text-center">
+                    <h2 class="game-title">⏳ 대기 중...</h2>
+                    <p class="mb-6">
+                        현재 <strong>${turnInfo.currentPlayer}</strong>님의 차례예요.<br>
+                        다른 참여자들을 기다려주세요!
+                    </p>
+                    <p class="text-sm text-gray-500 mb-4">
+                        턴 ${game.currentTurnIndex + 1} / ${game.totalTurns}
+                    </p>
+                    <button class="btn btn-success" onclick="render('telestration-play')">
+                        🔄 새로고침
+                    </button>
+                    <button class="btn btn-secondary ml-2" onclick="render('telestration')">
+                        ← 나가기
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // 이미 제출했는지 확인
+    const alreadySubmitted = turnInfo.chain.steps.some(
+        step => step.stepIndex === turnInfo.stepIndex && step.toPlayerId === AppState.currentUser
     );
     
     if (alreadySubmitted) {
@@ -363,11 +605,14 @@ function renderTelestrationPlayPage() {
                 <div class="game-card text-center">
                     <h2 class="game-title">✅ 제출 완료!</h2>
                     <p class="mb-6">
-                        이번 라운드에 이미 제출했어요.<br>
+                        이번 턴에 이미 제출했어요.<br>
                         다른 참여자들이 완료할 때까지 기다려주세요!
                     </p>
-                    <button class="btn btn-success" onclick="checkRoundComplete()">
-                        🔄 다음 라운드 확인
+                    <p class="text-sm text-gray-500 mb-4">
+                        턴 ${game.currentTurnIndex + 1} / ${game.totalTurns}
+                    </p>
+                    <button class="btn btn-success" onclick="render('telestration-play')">
+                        🔄 새로고침
                     </button>
                     <button class="btn btn-secondary ml-2" onclick="render('telestration')">
                         ← 나가기
@@ -377,16 +622,18 @@ function renderTelestrationPlayPage() {
         `;
     }
     
-    if (currentType === 'draw') {
-        return renderDrawTurn(myDocument, lastStep, game);
+    // 내 차례 - 그림 또는 글 입력
+    if (turnInfo.mode === 'draw') {
+        return renderDrawTurn(turnInfo, game);
     } else {
-        return renderTextTurn(myDocument, lastStep, game);
+        return renderTextTurn(turnInfo, game);
     }
 }
 
-function renderDrawTurn(document, lastStep, game) {
-    const previousContent = lastStep ? lastStep.data : `제시어: ${document.prompt}`;
-    const showPrompt = !lastStep;  // 첫 턴이면 제시어 보여주기
+function renderDrawTurn(turnInfo, game) {
+    const showPrompt = !turnInfo.lastStep;  // 첫 턴이면 제시어 보여주기
+    const previousContent = turnInfo.lastStep ? turnInfo.lastStep.textGuess : null;
+    const ownerName = turnInfo.chain.ownerPlayerId;
     
     return `
         <div class="nav-bar">
@@ -403,14 +650,14 @@ function renderDrawTurn(document, lastStep, game) {
                         ${AppState.currentUser}님의 차례 - 그림 그리기
                     </div>
                     <div class="text-gray-600">
-                        라운드 ${game.currentRound} / ${game.players.length}
+                        ${ownerName}님의 제시어 체인 | 턴 ${game.currentTurnIndex + 1} / ${game.totalTurns}
                     </div>
                 </div>
                 
                 ${showPrompt ? `
                     <div class="card mb-6" style="background: linear-gradient(135deg, #fff9c4 0%, #ffccbc 100%);">
                         <h3 class="text-xl font-bold mb-2">📝 제시어</h3>
-                        <p class="text-2xl font-bold">${document.prompt}</p>
+                        <p class="text-2xl font-bold">${turnInfo.chain.promptText}</p>
                         <p class="text-sm text-gray-600 mt-2">이 제시어를 그림으로 표현해주세요!</p>
                     </div>
                 ` : `
@@ -438,15 +685,16 @@ function renderDrawTurn(document, lastStep, game) {
                 
                 <div class="text-center mt-4">
                     <button class="btn btn-success" onclick="startDrawTimer()">⏱️ 타이머 시작</button>
-                    <button class="btn btn-primary ml-2" onclick="submitDrawing()">✅ 그림 제출</button>
+                    <button class="btn btn-primary ml-2" onclick="submitDrawing(${turnInfo.chainIndex})">✅ 그림 제출</button>
                 </div>
             </div>
         </div>
     `;
 }
 
-function renderTextTurn(document, lastStep, game) {
-    const previousImage = lastStep.data;
+function renderTextTurn(turnInfo, game) {
+    const previousImage = turnInfo.lastStep ? turnInfo.lastStep.imageData : null;
+    const ownerName = turnInfo.chain.ownerPlayerId;
     
     return `
         <div class="nav-bar">
@@ -463,7 +711,7 @@ function renderTextTurn(document, lastStep, game) {
                         ${AppState.currentUser}님의 차례 - 문장 작성
                     </div>
                     <div class="text-gray-600">
-                        라운드 ${game.currentRound} / ${game.players.length}
+                        ${ownerName}님의 제시어 체인 | 턴 ${game.currentTurnIndex + 1} / ${game.totalTurns}
                     </div>
                 </div>
                 
@@ -488,7 +736,7 @@ function renderTextTurn(document, lastStep, game) {
                 
                 <div class="text-center mt-4">
                     <button class="btn btn-success" onclick="startDrawTimer()">⏱️ 타이머 시작</button>
-                    <button class="btn btn-primary ml-2" onclick="submitText()">✅ 문장 제출</button>
+                    <button class="btn btn-primary ml-2" onclick="submitText(${turnInfo.chainIndex})">✅ 문장 제출</button>
                 </div>
             </div>
         </div>
@@ -623,26 +871,40 @@ function startDrawTimer() {
     }, 1000);
 }
 
-function submitDrawing() {
+function submitDrawing(chainIndex) {
     if (!drawCanvas) {
         alert('그림을 그려주세요!');
         return;
     }
     
     const game = Storage.getCurrentGame();
-    const myDocument = game.documents.find(doc => doc.currentHolder === AppState.currentUser);
+    const turnInfo = calculateCurrentTurn(game);
     
-    if (!myDocument) return;
+    if (!turnInfo || turnInfo.chainIndex !== chainIndex) {
+        alert('턴 정보가 변경되었어요. 페이지를 새로고침해주세요.');
+        render('telestration-play');
+        return;
+    }
     
     const imageData = drawCanvas.toDataURL();
     
-    myDocument.steps.push({
-        user: AppState.currentUser,
-        type: 'draw',
-        data: imageData,
-        round: game.currentRound,
-        timestamp: new Date().toISOString()
+    // 단계 추가
+    turnInfo.chain.steps.push({
+        stepIndex: turnInfo.stepIndex,
+        mode: 'draw',
+        fromPlayerId: turnInfo.lastStep ? turnInfo.lastStep.toPlayerId : turnInfo.chain.ownerPlayerId,
+        toPlayerId: AppState.currentUser,
+        imageData: imageData,
+        createdAt: new Date().toISOString()
     });
+    
+    // 다음 턴으로 진행
+    game.currentTurnIndex++;
+    
+    // 게임 종료 확인
+    if (game.currentTurnIndex >= game.totalTurns) {
+        game.status = 'finished';
+    }
     
     if (drawTimerInterval) clearInterval(drawTimerInterval);
     
@@ -652,7 +914,7 @@ function submitDrawing() {
     render('telestration-play');
 }
 
-function submitText() {
+function submitText(chainIndex) {
     const textInput = document.getElementById('textInput');
     const text = textInput.value.trim();
     
@@ -667,17 +929,31 @@ function submitText() {
     }
     
     const game = Storage.getCurrentGame();
-    const myDocument = game.documents.find(doc => doc.currentHolder === AppState.currentUser);
+    const turnInfo = calculateCurrentTurn(game);
     
-    if (!myDocument) return;
+    if (!turnInfo || turnInfo.chainIndex !== chainIndex) {
+        alert('턴 정보가 변경되었어요. 페이지를 새로고침해주세요.');
+        render('telestration-play');
+        return;
+    }
     
-    myDocument.steps.push({
-        user: AppState.currentUser,
-        type: 'text',
-        data: text,
-        round: game.currentRound,
-        timestamp: new Date().toISOString()
+    // 단계 추가
+    turnInfo.chain.steps.push({
+        stepIndex: turnInfo.stepIndex,
+        mode: 'guess',
+        fromPlayerId: turnInfo.lastStep ? turnInfo.lastStep.toPlayerId : turnInfo.chain.ownerPlayerId,
+        toPlayerId: AppState.currentUser,
+        textGuess: text,
+        createdAt: new Date().toISOString()
     });
+    
+    // 다음 턴으로 진행
+    game.currentTurnIndex++;
+    
+    // 게임 종료 확인
+    if (game.currentTurnIndex >= game.totalTurns) {
+        game.status = 'finished';
+    }
     
     if (drawTimerInterval) clearInterval(drawTimerInterval);
     
@@ -687,39 +963,38 @@ function submitText() {
     render('telestration-play');
 }
 
-function checkRoundComplete() {
-    const game = Storage.getCurrentGame();
+// 폴링 함수
+function startTelestrationPolling() {
+    if (telestrationPollInterval) {
+        clearInterval(telestrationPollInterval);
+    }
     
-    // 모든 문서가 이번 라운드에 제출했는지 확인
-    const allComplete = game.documents.every(doc => 
-        doc.steps.some(step => step.round === game.currentRound)
-    );
-    
-    if (allComplete) {
-        // 게임 종료 조건: 모든 문서가 원래 주인에게 돌아왔을 때
-        const gameComplete = game.currentRound >= game.players.length;
+    telestrationPollInterval = setInterval(() => {
+        const game = Storage.getCurrentGame();
+        if (!game || game.status === 'finished') {
+            stopTelestrationPolling();
+            return;
+        }
         
-        if (gameComplete) {
-            finishTelestrationGame(game);
-        } else {
-            // 다음 라운드로
-            game.documents.forEach(doc => {
-                const currentIndex = game.players.indexOf(doc.currentHolder);
-                const nextIndex = (currentIndex + 1) % game.players.length;
-                doc.currentHolder = game.players[nextIndex];
-            });
-            game.currentRound++;
-            Storage.saveCurrentGame(game);
-            
-            alert(`✅ 라운드 ${game.currentRound - 1} 완료! 다음 라운드를 시작해요!`);
+        // 현재 페이지가 플레이 페이지면 새로고침
+        if (AppState.currentPage === 'telestration-play') {
             render('telestration-play');
         }
-    } else {
-        alert('아직 모든 참여자가 제출하지 않았어요. 조금만 더 기다려주세요!');
+    }, 2000); // 2초마다 폴링
+}
+
+function stopTelestrationPolling() {
+    if (telestrationPollInterval) {
+        clearInterval(telestrationPollInterval);
+        telestrationPollInterval = null;
     }
 }
 
+// checkRoundComplete 함수는 더 이상 필요 없음 (currentTurnIndex로 관리)
+
 function finishTelestrationGame(game) {
+    stopTelestrationPolling();
+    
     const games = Storage.getTelestrationGames();
     game.completedAt = new Date().toISOString();
     games.push(game);
@@ -734,6 +1009,7 @@ function finishTelestrationGame(game) {
 
 function confirmQuitGame() {
     if (confirm('정말 게임을 종료하시겠습니까? 진행 중인 게임은 저장되지 않습니다.')) {
+        stopTelestrationPolling();
         Storage.clearCurrentGame();
         render('telestration');
     }
@@ -744,8 +1020,12 @@ function confirmQuitGame() {
 // ==========================================
 function renderTelestrationHistoryPage() {
     const games = Storage.getTelestrationGames();
+    const currentGame = Storage.getCurrentGame();
     
-    if (games.length === 0) {
+    // 현재 진행 중인 게임도 포함
+    const allGames = currentGame && currentGame.completedAt ? [...games, currentGame] : games;
+    
+    if (allGames.length === 0) {
         return `
             <div class="nav-bar">
                 <div class="nav-title">📚 변천사</div>
@@ -774,92 +1054,75 @@ function renderTelestrationHistoryPage() {
         
         <div class="game-section fade-in">
             <div class="game-card">
-                <h2 class="game-title">🎨 내 제시어 변천사</h2>
+                <h2 class="game-title">🎨 내 제시어 변천사 보기</h2>
                 <p class="mb-6">내가 만든 제시어가 어떻게 변천되었는지 확인해보세요!</p>
                 
-                ${games.map((game, gameIndex) => {
-                    const myDocuments = game.documents.filter(doc => doc.origin === AppState.currentUser);
-                    if (myDocuments.length === 0) return '';
+                ${allGames.map((game, gameIndex) => {
+                    const myChain = game.promptChains.find(chain => chain.ownerPlayerId === AppState.currentUser);
+                    if (!myChain) return '';
                     
-                    return myDocuments.map((doc, docIndex) => `
+                    return `
                         <div class="card mb-6" style="background: linear-gradient(135deg, #e3f2fd 0%, #fce4ec 100%);">
                             <div class="flex justify-between items-center mb-4">
-                                <h3 class="text-xl font-bold">내 제시어 (${new Date(game.completedAt).toLocaleDateString('ko-KR')})</h3>
-                                <button class="btn btn-secondary" onclick="togglePromptReveal(${gameIndex}, ${docIndex})">
-                                    <span id="reveal-btn-${gameIndex}-${docIndex}">정답 보기</span>
+                                <h3 class="text-xl font-bold">내 제시어 (${game.completedAt ? new Date(game.completedAt).toLocaleDateString('ko-KR') : '진행 중'})</h3>
+                                <button class="btn btn-secondary" onclick="togglePromptReveal(${gameIndex}, '${myChain.id}')">
+                                    <span id="reveal-btn-${gameIndex}-${myChain.id}">정답 보기</span>
                                 </button>
                             </div>
                             
-                            <div id="prompt-${gameIndex}-${docIndex}" class="hidden mb-4">
+                            <div id="prompt-${gameIndex}-${myChain.id}" class="hidden mb-4">
                                 <div class="card" style="background: linear-gradient(135deg, #fff9c4 0%, #ffccbc 100%);">
                                     <div class="text-2xl font-bold text-center">
-                                        🎯 제시어: ${doc.prompt}
+                                        🎯 제시어: ${myChain.promptText}
                                     </div>
                                 </div>
                             </div>
                             
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                ${doc.steps.map((step, stepIndex) => `
-                                    <div class="card" style="background: white;">
-                                        <div class="flex items-center justify-between mb-2">
-                                            <span class="font-bold">${step.user}</span>
-                                            <span class="text-sm text-gray-500">${step.type === 'draw' ? '🎨 그림' : '💬 문장'}</span>
+                            <div class="timeline-container">
+                                ${myChain.steps.map((step, stepIndex) => `
+                                    <div class="timeline-item mb-4">
+                                        <div class="flex items-start gap-4">
+                                            <div class="timeline-number">${stepIndex + 1}</div>
+                                            <div class="card flex-1" style="background: white;">
+                                                <div class="flex items-center justify-between mb-2">
+                                                    <span class="font-bold">${step.toPlayerId}</span>
+                                                    <span class="text-sm text-gray-500">${step.mode === 'draw' ? '🎨 그림' : '💬 문장'}</span>
+                                                </div>
+                                                ${step.mode === 'draw' 
+                                                    ? `<img src="${step.imageData}" style="width: 100%; max-width: 400px; border-radius: 8px;">`
+                                                    : `<p class="text-lg">"${step.textGuess}"</p>`
+                                                }
+                                            </div>
                                         </div>
-                                        ${step.type === 'draw' 
-                                            ? `<img src="${step.data}" style="width: 100%; border-radius: 8px;">`
-                                            : `<p class="text-lg">"${step.data}"</p>`
-                                        }
                                     </div>
                                 `).join('')}
                             </div>
                         </div>
-                    `).join('');
+                    `;
                 }).join('')}
             </div>
             
-            <div class="game-card">
-                <h2 class="game-title">📖 모든 제시어 변천사</h2>
+            <div class="game-card mt-6">
+                <h2 class="game-title">📖 모든 제시어 변천사 보기</h2>
                 <p class="mb-6">모든 게임의 변천사를 확인해보세요!</p>
                 
-                ${games.map((game, gameIndex) => `
+                ${allGames.map((game, gameIndex) => `
                     <div class="mb-6">
                         <h3 class="text-xl font-bold mb-3">
-                            게임 #${gameIndex + 1} (${new Date(game.completedAt).toLocaleString('ko-KR')})
+                            게임 #${gameIndex + 1} (${game.completedAt ? new Date(game.completedAt).toLocaleString('ko-KR') : '진행 중'})
                         </h3>
                         
-                        ${game.documents.map((doc, docIndex) => `
-                            <div class="card mb-4" style="background: linear-gradient(135deg, #f3e5f5 0%, #fff9c4 100%);">
-                                <div class="flex justify-between items-center mb-4">
-                                    <h4 class="text-lg font-bold">${doc.origin}님의 제시어</h4>
-                                    <button class="btn btn-secondary" onclick="togglePromptRevealAll(${gameIndex}, ${docIndex})">
-                                        <span id="reveal-all-btn-${gameIndex}-${docIndex}">정답 보기</span>
-                                    </button>
-                                </div>
-                                
-                                <div id="prompt-all-${gameIndex}-${docIndex}" class="hidden mb-4">
-                                    <div class="card" style="background: linear-gradient(135deg, #ffccbc 0%, #fff9c4 100%);">
-                                        <div class="text-xl font-bold text-center">
-                                            🎯 제시어: ${doc.prompt}
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    ${doc.steps.map((step, stepIndex) => `
-                                        <div class="card" style="background: white;">
-                                            <div class="flex items-center justify-between mb-2">
-                                                <span class="font-bold">${step.user}</span>
-                                                <span class="text-sm text-gray-500">${step.type === 'draw' ? '🎨 그림' : '💬 문장'}</span>
-                                            </div>
-                                            ${step.type === 'draw' 
-                                                ? `<img src="${step.data}" style="width: 100%; border-radius: 8px;">`
-                                                : `<p class="text-lg">"${step.data}"</p>`
-                                            }
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            </div>
-                        `).join('')}
+                        <div class="mb-4">
+                            <label class="form-label mb-2">참여자 선택:</label>
+                            <select id="player-select-${gameIndex}" class="input mb-3" onchange="showPlayerHistory(${gameIndex})">
+                                <option value="">-- 참여자 선택 --</option>
+                                ${game.players.map(player => `
+                                    <option value="${player}">${player}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        
+                        <div id="player-history-${gameIndex}"></div>
                     </div>
                 `).join('')}
             </div>
@@ -867,9 +1130,72 @@ function renderTelestrationHistoryPage() {
     `;
 }
 
-function togglePromptReveal(gameIndex, docIndex) {
-    const promptEl = document.getElementById(`prompt-${gameIndex}-${docIndex}`);
-    const btnEl = document.getElementById(`reveal-btn-${gameIndex}-${docIndex}`);
+function showPlayerHistory(gameIndex) {
+    const select = document.getElementById(`player-select-${gameIndex}`);
+    const playerName = select.value;
+    const historyDiv = document.getElementById(`player-history-${gameIndex}`);
+    
+    if (!playerName) {
+        historyDiv.innerHTML = '';
+        return;
+    }
+    
+    const games = Storage.getTelestrationGames();
+    const currentGame = Storage.getCurrentGame();
+    const allGames = currentGame && currentGame.completedAt ? [...games, currentGame] : games;
+    const game = allGames[gameIndex];
+    
+    const chain = game.promptChains.find(c => c.ownerPlayerId === playerName);
+    if (!chain) {
+        historyDiv.innerHTML = '<p class="text-gray-500">해당 참여자의 제시어를 찾을 수 없습니다.</p>';
+        return;
+    }
+    
+    historyDiv.innerHTML = `
+        <div class="card" style="background: linear-gradient(135deg, #f3e5f5 0%, #fff9c4 100%);">
+            <div class="flex justify-between items-center mb-4">
+                <h4 class="text-lg font-bold">${chain.ownerPlayerId}님의 제시어</h4>
+                <button class="btn btn-secondary" onclick="togglePromptRevealAll(${gameIndex}, '${chain.id}')">
+                    <span id="reveal-all-btn-${gameIndex}-${chain.id}">정답 보기</span>
+                </button>
+            </div>
+            
+            <div id="prompt-all-${gameIndex}-${chain.id}" class="hidden mb-4">
+                <div class="card" style="background: linear-gradient(135deg, #ffccbc 0%, #fff9c4 100%);">
+                    <div class="text-xl font-bold text-center">
+                        🎯 제시어: ${chain.promptText}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="timeline-container">
+                ${chain.steps.map((step, stepIndex) => `
+                    <div class="timeline-item mb-4">
+                        <div class="flex items-start gap-4">
+                            <div class="timeline-number">${stepIndex + 1}</div>
+                            <div class="card flex-1" style="background: white;">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-bold">${step.toPlayerId}</span>
+                                    <span class="text-sm text-gray-500">${step.mode === 'draw' ? '🎨 그림' : '💬 문장'}</span>
+                                </div>
+                                ${step.mode === 'draw' 
+                                    ? `<img src="${step.imageData}" style="width: 100%; max-width: 400px; border-radius: 8px;">`
+                                    : `<p class="text-lg">"${step.textGuess}"</p>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function togglePromptReveal(gameIndex, chainId) {
+    const promptEl = document.getElementById(`prompt-${gameIndex}-${chainId}`);
+    const btnEl = document.getElementById(`reveal-btn-${gameIndex}-${chainId}`);
+    
+    if (!promptEl || !btnEl) return;
     
     if (promptEl.classList.contains('hidden')) {
         promptEl.classList.remove('hidden');
@@ -880,9 +1206,11 @@ function togglePromptReveal(gameIndex, docIndex) {
     }
 }
 
-function togglePromptRevealAll(gameIndex, docIndex) {
-    const promptEl = document.getElementById(`prompt-all-${gameIndex}-${docIndex}`);
-    const btnEl = document.getElementById(`reveal-all-btn-${gameIndex}-${docIndex}`);
+function togglePromptRevealAll(gameIndex, chainId) {
+    const promptEl = document.getElementById(`prompt-all-${gameIndex}-${chainId}`);
+    const btnEl = document.getElementById(`reveal-all-btn-${gameIndex}-${chainId}`);
+    
+    if (!promptEl || !btnEl) return;
     
     if (promptEl.classList.contains('hidden')) {
         promptEl.classList.remove('hidden');

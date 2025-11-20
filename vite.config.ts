@@ -1,14 +1,21 @@
 import build from '@hono/vite-build/cloudflare-pages'
-import devServer from '@hono/vite-dev-server'
-import adapter from '@hono/vite-dev-server/cloudflare'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [
-    build(),
-    devServer({
-      adapter,
-      entry: 'src/index.tsx'
-    })
-  ]
+    build()
+  ],
+  server: {
+    port: 5202,
+    fs: {
+      allow: ['..']
+    },
+    hmr: {
+      overlay: false
+    }
+  },
+  publicDir: 'public',
+  build: {
+    copyPublicDir: true
+  }
 })

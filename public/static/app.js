@@ -4,7 +4,7 @@
 const AppState = {
     currentUser: null,
     soundEnabled: true,
-    currentPage: 'login',
+    currentPage: 'invitation',
     // 텔레스트레이션 게임 상태
     telestrationGame: null,
     telestrationCurrentTurn: 0,
@@ -35,7 +35,27 @@ const Storage = {
     
     // 사진 갤러리
     getPhotos: () => JSON.parse(localStorage.getItem('party_photos') || '[]'),
-    savePhotos: (photos) => localStorage.setItem('party_photos', JSON.stringify(photos))
+    savePhotos: (photos) => localStorage.setItem('party_photos', JSON.stringify(photos)),
+    
+    // 현재 페이지 상태 저장
+    saveCurrentPage: (page, data) => {
+        localStorage.setItem('currentPage', page);
+        if (data) {
+            localStorage.setItem('currentPageData', JSON.stringify(data));
+        }
+    },
+    getCurrentPage: () => {
+        const page = localStorage.getItem('currentPage');
+        const data = localStorage.getItem('currentPageData');
+        return {
+            page: page || null,
+            data: data ? JSON.parse(data) : null
+        };
+    },
+    clearCurrentPage: () => {
+        localStorage.removeItem('currentPage');
+        localStorage.removeItem('currentPageData');
+    }
 };
 
 // ==========================================
@@ -92,17 +112,53 @@ function createSnowflakes() {
 // 컨페티 애니메이션
 // ==========================================
 function createConfetti() {
-    const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f093fb', '#ffd93d'];
+    const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f093fb', '#ffd93d', '#a8e6cf', '#ffd3a5', '#fd9853'];
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
     
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 100; i++) {
         const confetti = document.createElement('div');
         confetti.className = 'confetti';
-        confetti.style.left = Math.random() * 100 + '%';
+        
+        // 화면 전체에서 랜덤한 위치에서 시작
+        const startX = Math.random() * viewportWidth;
+        const startY = Math.random() * viewportHeight;
+        const endX = startX + (Math.random() - 0.5) * 400;
+        const endY = viewportHeight + 100;
+        const rotation = Math.random() * 720;
+        const duration = Math.random() * 2 + 2;
+        
+        confetti.style.left = startX + 'px';
+        confetti.style.top = startY + 'px';
         confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.animationDelay = (Math.random() * 0.5) + 's';
+        confetti.style.animation = `confetti-fall-${i} ${duration}s ease-out forwards`;
+        confetti.style.animationDelay = (Math.random() * 0.3) + 's';
+        
+        // 각 confetti마다 고유한 애니메이션 생성
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes confetti-fall-${i} {
+                0% {
+                    transform: translate(0, 0) rotate(0deg) scale(1);
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 1;
+                }
+                100% {
+                    transform: translate(${endX - startX}px, ${endY - startY}px) rotate(${rotation}deg) scale(0);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
         document.body.appendChild(confetti);
         
-        setTimeout(() => confetti.remove(), 3000);
+        setTimeout(() => {
+            confetti.remove();
+            style.remove();
+        }, (duration + 0.3) * 1000);
     }
 }
 
@@ -110,16 +166,40 @@ function createConfetti() {
 // 페이지 렌더링
 // ==========================================
 function render(page, data = {}) {
+    if (!page) {
+        // 페이지가 지정되지 않았으면 저장된 페이지 상태 확인
+        const savedPage = Storage.getCurrentPage();
+        if (savedPage.page) {
+            page = savedPage.page;
+            if (savedPage.data) {
+                data = savedPage.data;
+            }
+        } else {
+            // 저장된 페이지가 없으면 현재 사용자 상태에 따라 결정
+            const currentUser = Storage.getCurrentUser();
+            if (currentUser) {
+                page = 'hero';
+            } else {
+                page = 'invitation';
+            }
+        }
+    }
+    
+    // 현재 페이지 상태 저장 (초대장 페이지는 저장하지 않음)
+    if (page !== 'invitation') {
+        Storage.saveCurrentPage(page, Object.keys(data).length > 0 ? data : null);
+    }
+    
     playSound('bell');
     AppState.currentPage = page;
     const app = document.getElementById('app');
     
     switch (page) {
+        case 'invitation':
+            app.innerHTML = renderInvitationPage();
+            break;
         case 'login':
             app.innerHTML = renderLoginPage();
-            break;
-        case 'signup':
-            app.innerHTML = renderSignupPage();
             break;
         case 'hero':
             app.innerHTML = renderHeroPage();
@@ -158,110 +238,128 @@ function render(page, data = {}) {
             app.innerHTML = renderGalleryPage();
             break;
         default:
-            app.innerHTML = renderLoginPage();
+            // 기본값: 현재 사용자 상태에 따라 결정
+            const currentUser = Storage.getCurrentUser();
+            if (currentUser) {
+                app.innerHTML = renderHeroPage();
+            } else {
+                app.innerHTML = renderInvitationPage();
+            }
     }
     
     initializePage(page, data);
 }
 
 // ==========================================
-// 로그인 페이지
+// 초대장 소개 화면
+// ==========================================
+function renderInvitationPage() {
+    return `
+        <div class="invitation-container fade-in">
+            <div class="invitation-card">
+                <div class="invitation-header">
+                    <h1 class="invitation-title">🎄 2025 YEAR-END PARTY</h1>
+                </div>
+                <div class="invitation-content">
+                    <p class="invitation-text">
+                        올 한 해도 어느새 끝을 향해 가고 있어요.
+                    </p>
+                    <p class="invitation-text">
+                        소중한 사람들과 함께 웃고, 이야기 나누고, 따뜻한 시간을 보내고자<br>
+                        작은 연말 파티를 준비했어요.
+                    </p>
+                    <p class="invitation-text">
+                        이 초대장은 초대받으신 분만 열람하실 수 있는 특별한 페이지입니다.<br>
+                        당신을 위해 준비된 자리인 만큼,<br>
+                        설렘 가득한 마음으로 편하게 들어오시면 됩니다 :)
+                    </p>
+                    <p class="invitation-text highlight">
+                        입장 버튼을 눌러 파티 공간으로 이동하세요!
+                    </p>
+                    <p class="invitation-text sparkle">
+                        올해 마지막 하루를 함께 반짝이게 만들고 싶어요. ✨
+                    </p>
+                </div>
+                <div class="invitation-footer">
+                    <button class="btn btn-primary btn-lg invitation-btn" onclick="render('login')">
+                        파티 참여하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// ==========================================
+// 파티 참여 페이지 (로그인/회원가입 통합)
 // ==========================================
 function renderLoginPage() {
     return `
         <div class="auth-container fade-in">
             <div class="card auth-card">
-                <h1 class="auth-title">🎄 2025 YEAR-END PARTY</h1>
+                <h1 class="auth-title">🎄 파티 참여하기</h1>
+                <p class="auth-subtitle">이름과 초대코드를 입력해주세요</p>
                 <div class="form-group">
                     <label class="form-label">이름</label>
-                    <input type="text" id="loginName" class="input" placeholder="이름을 입력하세요">
+                    <input type="text" id="partyName" class="input" placeholder="이름을 입력하세요" autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">비밀번호</label>
-                    <input type="password" id="loginPassword" class="input" placeholder="비밀번호를 입력하세요">
+                    <label class="form-label">초대코드</label>
+                    <input type="text" id="partyInviteCode" class="input" placeholder="초대코드를 입력하세요" autocomplete="off" onkeypress="if(event.key==='Enter') handlePartyJoin()">
                 </div>
-                <button class="btn btn-primary w-full mb-4" onclick="handleLogin()">로그인</button>
-                <div class="text-center">
-                    <a href="#" class="text-purple-600" onclick="render('signup'); return false;">회원가입하기</a>
+                <div id="partyError" class="error-message" style="display: none;"></div>
+                <button class="btn btn-primary w-full mb-4" onclick="handlePartyJoin()">파티 참여하기</button>
+                <div class="text-center mt-4">
+                    <a href="#" class="text-gray-500" onclick="render('invitation'); return false;">← 초대장으로 돌아가기</a>
                 </div>
             </div>
         </div>
     `;
 }
 
-function handleLogin() {
-    const name = document.getElementById('loginName').value.trim();
-    const password = document.getElementById('loginPassword').value;
+function handlePartyJoin() {
+    const name = document.getElementById('partyName').value.trim();
+    const inviteCode = document.getElementById('partyInviteCode').value.trim();
+    const errorDiv = document.getElementById('partyError');
     
-    if (!name || !password) {
-        alert('모든 필드를 입력해주세요.');
+    // 에러 메시지 초기화
+    errorDiv.style.display = 'none';
+    errorDiv.textContent = '';
+    
+    if (!name || !inviteCode) {
+        errorDiv.textContent = '모든 필드를 입력해주세요.';
+        errorDiv.style.display = 'block';
+        return;
+    }
+    
+    // 초대코드 검증
+    if (inviteCode !== 'MOKSAN') {
+        errorDiv.textContent = '초대코드가 올바르지 않습니다';
+        errorDiv.style.display = 'block';
         return;
     }
     
     const users = Storage.getUsers();
-    const user = users.find(u => u.name === name && u.password === password);
+    const existingUser = users.find(u => u.name === name);
     
-    if (user) {
+    if (existingUser) {
+        // 기존 사용자: 로그인
         Storage.setCurrentUser(name);
         AppState.currentUser = name;
-        alert(`${name}님, 환영해요! 🎉`);
+        playSound('success');
         render('hero');
     } else {
-        alert('이름 또는 비밀번호가 올바르지 않습니다.');
+        // 새 사용자: 자동 가입 후 로그인
+        users.push({ 
+            name: name, 
+            inviteCode: 'MOKSAN' 
+        });
+        Storage.saveUsers(users);
+        Storage.setCurrentUser(name);
+        AppState.currentUser = name;
+        playSound('success');
+        render('hero');
     }
-}
-
-// ==========================================
-// 회원가입 페이지
-// ==========================================
-function renderSignupPage() {
-    return `
-        <div class="auth-container fade-in">
-            <div class="card auth-card">
-                <h1 class="auth-title">🎄 회원가입</h1>
-                <div class="form-group">
-                    <label class="form-label">이름</label>
-                    <input type="text" id="signupName" class="input" placeholder="이름을 입력하세요">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">생년월일</label>
-                    <input type="date" id="signupBirth" class="input">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">비밀번호</label>
-                    <input type="password" id="signupPassword" class="input" placeholder="비밀번호를 입력하세요">
-                </div>
-                <button class="btn btn-primary w-full mb-4" onclick="handleSignup()">가입하기</button>
-                <div class="text-center">
-                    <a href="#" class="text-purple-600" onclick="render('login'); return false;">로그인하기</a>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-function handleSignup() {
-    const name = document.getElementById('signupName').value.trim();
-    const birth = document.getElementById('signupBirth').value;
-    const password = document.getElementById('signupPassword').value;
-    
-    if (!name || !birth || !password) {
-        alert('모든 필드를 입력해주세요.');
-        return;
-    }
-    
-    const users = Storage.getUsers();
-    
-    if (users.find(u => u.name === name)) {
-        alert('이미 존재하는 이름입니다.');
-        return;
-    }
-    
-    users.push({ name, birth, password });
-    Storage.saveUsers(users);
-    
-    alert('회원가입이 완료되었습니다! 🎉');
-    render('login');
 }
 
 // ==========================================
@@ -338,7 +436,7 @@ function renderHeroPage() {
             
             <div class="game-card">
                 <h3 class="game-title">📸 사진 순서 맞추기 퍼즐</h3>
-                <p class="mb-4">2020~2023년 풍선 앞 단체사진을 순서대로 정렬해보세요!</p>
+                <p class="mb-4">사진을 보고 순서대로 정렬해보세요!</p>
                 <button class="btn btn-success" onclick="render('puzzle')">퍼즐 풀기</button>
             </div>
             
@@ -365,7 +463,7 @@ function handleLogout() {
     if (confirm('로그아웃 하시겠습니까?')) {
         Storage.clearCurrentUser();
         AppState.currentUser = null;
-        render('login');
+        render('invitation');
     }
 }
 
@@ -374,17 +472,18 @@ function handleLogout() {
 // ==========================================
 function renderVillagePage() {
     const people = [
-        { name: '현준', color: '#ffcdd2', decoration: '🎄' },
-        { name: '민지', color: '#f8bbd0', decoration: '⭐' },
-        { name: '민경', color: '#e1bee7', decoration: '🎁' },
-        { name: '지영', color: '#d1c4e9', decoration: '🔔' },
-        { name: '예은', color: '#c5cae9', decoration: '❄️' },
-        { name: '수인', color: '#bbdefb', decoration: '🎅' },
-        { name: '재우', color: '#b3e5fc', decoration: '🌟' },
-        { name: '여민', color: '#b2dfdb', decoration: '🕯️' },
-        { name: '지윤', color: '#c8e6c9', decoration: '🎀' },
-        { name: '정환', color: '#fff9c4', decoration: '🦌' },
-        { name: '지헌', color: '#ffccbc', decoration: '🎊' }
+        { name: '현준', decoration: '🎄', color: 'pastel-mint' },
+        { name: '민지', decoration: '⭐', color: 'pastel-pink' },
+        { name: '민경', decoration: '🎁', color: 'pastel-lavender' },
+        { name: '지영', decoration: '🔔', color: 'pastel-peach' },
+        { name: '예은', decoration: '❄️', color: 'pastel-blue' },
+        { name: '수인', decoration: '🎅', color: 'pastel-coral' },
+        { name: '재우', decoration: '🌟', color: 'pastel-yellow' },
+        { name: '여민', decoration: '🕯️', color: 'pastel-purple' },
+        { name: '지윤', decoration: '🎀', color: 'pastel-rose' },
+        { name: '정환', decoration: '🦌', color: 'pastel-sky' },
+        { name: '지헌', decoration: '🎊', color: 'pastel-cream' },
+        { name: '한주', decoration: '🎬', color: 'pastel-teal' }
     ];
     
     return `
@@ -401,7 +500,7 @@ function renderVillagePage() {
             
             <div class="village-grid">
                 ${people.map((person, index) => `
-                    <div class="house" onclick="render('room', { personName: '${person.name}' })" style="background: linear-gradient(135deg, ${person.color} 0%, white 100%);">
+                    <div class="house modern-house ${person.color}" onclick="render('room', { personName: '${person.name}' })">
                         <div class="house-decoration">${person.decoration}</div>
                         <div class="house-icon">🏠</div>
                         <div class="house-name">${person.name}</div>
@@ -415,39 +514,282 @@ function renderVillagePage() {
 // ==========================================
 // 개인 방 페이지
 // ==========================================
+function getRoomTheme(personName) {
+    const themes = {
+        '현준': {
+            emoji: '🎄',
+            bgGradient: 'linear-gradient(135deg, rgba(189, 236, 182, 0.3) 0%, rgba(255, 240, 240, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎄', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎁', pos: 'bottom: 30px; left: 60px;', size: '2.5rem' },
+                { icon: '🎁', pos: 'top: 150px; left: 150px;', size: '2rem' },
+                { icon: '🛷', pos: 'top: 100px; right: 60px;', size: '2.5rem' },
+                { icon: '🦌', pos: 'bottom: 120px; right: 120px;', size: '2.5rem' },
+                { icon: '🎅', pos: 'top: 180px; right: 200px;', size: '2rem' },
+                { icon: '❄️', pos: 'top: 200px; left: 250px;', size: '1.5rem' },
+                { icon: '✨', pos: 'bottom: 100px; left: 300px;', size: '1.5rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '🕯️', pos: 'bottom: 80px; left: 350px;', size: '2rem' }
+            ],
+            description: '크리스마스의 따뜻함이 가득한 방이에요! 🎄'
+        },
+        '민지': {
+            emoji: '⭐',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 192, 203, 0.3) 0%, rgba(255, 240, 250, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '⭐', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '✨', pos: 'top: 80px; right: 50px;', size: '2.5rem' },
+                { icon: '🌟', pos: 'bottom: 120px; left: 100px;', size: '2.5rem' },
+                { icon: '💫', pos: 'top: 150px; left: 180px;', size: '2rem' },
+                { icon: '⭐', pos: 'top: 200px; right: 150px;', size: '1.8rem' },
+                { icon: '✨', pos: 'bottom: 100px; left: 300px;', size: '1.5rem' },
+                { icon: '🌙', pos: 'top: 120px; right: 200px;', size: '2rem' },
+                { icon: '☁️', pos: 'bottom: 80px; right: 180px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '💖', pos: 'top: 180px; left: 250px;', size: '1.5rem' }
+            ],
+            description: '반짝이는 별들이 가득한 아늑한 방이에요! ⭐'
+        },
+        '민경': {
+            emoji: '🎁',
+            bgGradient: 'linear-gradient(135deg, rgba(230, 230, 250, 0.4) 0%, rgba(255, 240, 255, 0.3) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎁', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎁', pos: 'bottom: 30px; left: 80px;', size: '2rem' },
+                { icon: '🎀', pos: 'top: 100px; right: 70px;', size: '2.5rem' },
+                { icon: '🎊', pos: 'bottom: 120px; left: 120px;', size: '2.5rem' },
+                { icon: '🎈', pos: 'top: 180px; left: 220px;', size: '2.5rem' },
+                { icon: '🎈', pos: 'bottom: 100px; right: 150px;', size: '2rem' },
+                { icon: '🎉', pos: 'top: 150px; right: 200px;', size: '2rem' },
+                { icon: '✨', pos: 'top: 200px; left: 150px;', size: '1.5rem' },
+                { icon: '💝', pos: 'bottom: 80px; left: 300px;', size: '1.8rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+            ],
+            description: '선물과 축하가 가득한 기쁨의 방이에요! 🎁'
+        },
+        '지영': {
+            emoji: '🔔',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 218, 185, 0.3) 0%, rgba(255, 240, 230, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🔔', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🔔', pos: 'top: 100px; right: 80px;', size: '2rem' },
+                { icon: '🕯️', pos: 'bottom: 120px; left: 80px;', size: '2.5rem' },
+                { icon: '🕯️', pos: 'bottom: 100px; left: 320px;', size: '2rem' },
+                { icon: '☕', pos: 'bottom: 100px; right: 120px;', size: '2.5rem' },
+                { icon: '🍪', pos: 'top: 150px; right: 200px;', size: '2rem' },
+                { icon: '📚', pos: 'top: 20px; right: 30px;', size: '3rem' },
+                { icon: '📖', pos: 'top: 180px; left: 200px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '💛', pos: 'bottom: 80px; left: 250px;', size: '1.5rem' }
+            ],
+            description: '따뜻한 종소리가 들리는 아늑한 방이에요! 🔔'
+        },
+        '예은': {
+            emoji: '❄️',
+            bgGradient: 'linear-gradient(135deg, rgba(176, 224, 230, 0.3) 0%, rgba(200, 240, 255, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '❄️', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '❄️', pos: 'top: 100px; right: 60px;', size: '2rem' },
+                { icon: '🌨️', pos: 'top: 150px; right: 200px;', size: '2rem' },
+                { icon: '🧊', pos: 'bottom: 120px; left: 120px;', size: '2.5rem' },
+                { icon: '⛄', pos: 'bottom: 100px; right: 160px;', size: '2.5rem' },
+                { icon: '🧤', pos: 'bottom: 80px; left: 300px;', size: '2rem' },
+                { icon: '🧣', pos: 'top: 180px; left: 200px;', size: '2rem' },
+                { icon: '☕', pos: 'top: 200px; left: 150px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '💙', pos: 'bottom: 150px; left: 250px;', size: '1.5rem' }
+            ],
+            description: '눈송이가 날리는 상쾌한 겨울 방이에요! ❄️'
+        },
+        '수인': {
+            emoji: '🎅',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 127, 80, 0.2) 0%, rgba(255, 220, 200, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎅', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎄', pos: 'bottom: 120px; left: 120px;', size: '3rem' },
+                { icon: '🎁', pos: 'top: 150px; right: 90px;', size: '2.5rem' },
+                { icon: '🎁', pos: 'bottom: 30px; left: 60px;', size: '2rem' },
+                { icon: '🧦', pos: 'bottom: 100px; right: 160px;', size: '2.5rem' },
+                { icon: '🛷', pos: 'top: 180px; left: 200px;', size: '2rem' },
+                { icon: '🦌', pos: 'top: 200px; right: 200px;', size: '2rem' },
+                { icon: '✨', pos: 'bottom: 80px; left: 300px;', size: '1.5rem' },
+                { icon: '🔔', pos: 'top: 120px; right: 250px;', size: '1.8rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+            ],
+            description: '산타 할아버지가 방문한 따뜻한 방이에요! 🎅'
+        },
+        '재우': {
+            emoji: '🌟',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 255, 224, 0.4) 0%, rgba(255, 250, 200, 0.3) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🌟', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '☀️', pos: 'top: 100px; right: 60px;', size: '3rem' },
+                { icon: '✨', pos: 'bottom: 120px; left: 120px;', size: '2.5rem' },
+                { icon: '💫', pos: 'top: 180px; left: 220px;', size: '2.5rem' },
+                { icon: '⭐', pos: 'top: 200px; right: 150px;', size: '2rem' },
+                { icon: '✨', pos: 'bottom: 100px; left: 300px;', size: '2rem' },
+                { icon: '🌟', pos: 'top: 150px; right: 200px;', size: '1.8rem' },
+                { icon: '💛', pos: 'bottom: 80px; right: 180px;', size: '1.5rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '🌞', pos: 'bottom: 150px; left: 250px;', size: '2rem' }
+            ],
+            description: '밝고 따뜻한 빛이 가득한 방이에요! 🌟'
+        },
+        '여민': {
+            emoji: '🕯️',
+            bgGradient: 'linear-gradient(135deg, rgba(221, 160, 221, 0.2) 0%, rgba(255, 240, 245, 0.3) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🕯️', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '📚', pos: 'top: 20px; right: 30px;', size: '3rem' },
+                { icon: '📖', pos: 'top: 100px; right: 80px;', size: '2rem' },
+                { icon: '☕', pos: 'bottom: 120px; left: 80px;', size: '2.5rem' },
+                { icon: '🫖', pos: 'bottom: 100px; right: 120px;', size: '2rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '3rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '🖼️', pos: 'top: 150px; left: 150px;', size: '2rem' },
+                { icon: '🌙', pos: 'top: 180px; right: 200px;', size: '2rem' },
+                { icon: '💜', pos: 'bottom: 80px; left: 300px;', size: '1.5rem' },
+                { icon: '🪴', pos: 'top: 200px; left: 250px;', size: '2rem' }
+            ],
+            description: '양초의 따뜻한 불빛과 책향이 가득한 아늑한 독서 공간이에요! 📚🕯️'
+        },
+        '지윤': {
+            emoji: '🎀',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 228, 225, 0.4) 0%, rgba(255, 240, 250, 0.3) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎀', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎀', pos: 'top: 100px; right: 70px;', size: '2rem' },
+                { icon: '💝', pos: 'top: 150px; right: 200px;', size: '2.5rem' },
+                { icon: '🌸', pos: 'bottom: 120px; left: 120px;', size: '2.5rem' },
+                { icon: '🌸', pos: 'top: 200px; left: 180px;', size: '2rem' },
+                { icon: '🦄', pos: 'top: 180px; left: 250px;', size: '2.5rem' },
+                { icon: '💖', pos: 'bottom: 100px; left: 300px;', size: '1.8rem' },
+                { icon: '🦋', pos: 'bottom: 80px; right: 150px;', size: '2rem' },
+                { icon: '🪞', pos: 'top: 20px; right: 30px;', size: '2.5rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+            ],
+            description: '귀여운 리본과 꽃이 가득한 방이에요! 🎀'
+        },
+        '정환': {
+            emoji: '🦌',
+            bgGradient: 'linear-gradient(135deg, rgba(135, 206, 250, 0.25) 0%, rgba(200, 255, 220, 0.2) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🦌', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🌲', pos: 'bottom: 120px; left: 120px;', size: '3rem' },
+                { icon: '🌲', pos: 'top: 150px; right: 100px;', size: '2rem' },
+                { icon: '🍄', pos: 'top: 180px; right: 200px;', size: '2.5rem' },
+                { icon: '🍄', pos: 'bottom: 100px; left: 300px;', size: '2rem' },
+                { icon: '🌿', pos: 'bottom: 100px; right: 160px;', size: '2.5rem' },
+                { icon: '🪨', pos: 'top: 200px; left: 200px;', size: '2rem' },
+                { icon: '🦋', pos: 'bottom: 80px; left: 250px;', size: '2rem' },
+                { icon: '🐿️', pos: 'top: 120px; left: 150px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+            ],
+            description: '자연의 향기가 가득한 숲속 방이에요! 🦌'
+        },
+        '지헌': {
+            emoji: '🎊',
+            bgGradient: 'linear-gradient(135deg, rgba(255, 253, 208, 0.3) 0%, rgba(255, 240, 200, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎊', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎉', pos: 'top: 100px; right: 60px;', size: '3rem' },
+                { icon: '🎈', pos: 'bottom: 120px; left: 120px;', size: '2.5rem' },
+                { icon: '🎈', pos: 'top: 180px; left: 220px;', size: '2rem' },
+                { icon: '🎈', pos: 'bottom: 100px; right: 150px;', size: '2rem' },
+                { icon: '🎁', pos: 'top: 150px; right: 200px;', size: '2rem' },
+                { icon: '🎪', pos: 'bottom: 80px; left: 300px;', size: '2rem' },
+                { icon: '✨', pos: 'top: 200px; left: 150px;', size: '1.5rem' },
+                { icon: '🎭', pos: 'top: 120px; left: 180px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+            ],
+            description: '축하와 환호가 가득한 파티 방이에요! 🎊'
+        },
+        '한주': {
+            emoji: '🎬',
+            bgGradient: 'linear-gradient(135deg, rgba(189, 236, 182, 0.3) 0%, rgba(255, 200, 200, 0.25) 50%, rgba(255, 255, 255, 0.95) 100%)',
+            decorations: [
+                { icon: '🎬', pos: 'top: 30px; left: 40px;', size: '3rem' },
+                { icon: '🎥', pos: 'top: 100px; right: 60px;', size: '2.5rem' },
+                { icon: '🎞️', pos: 'bottom: 120px; left: 100px;', size: '2rem' },
+                { icon: '🎄', pos: 'top: 180px; left: 200px;', size: '2.5rem' },
+                { icon: '🎁', pos: 'bottom: 100px; right: 150px;', size: '2rem' },
+                { icon: '📽️', pos: 'top: 150px; right: 200px;', size: '2rem' },
+                { icon: '🎞️', pos: 'bottom: 80px; left: 300px;', size: '1.8rem' },
+                { icon: '🎭', pos: 'top: 200px; left: 150px;', size: '2rem' },
+                { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+                { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+                { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' },
+                { icon: '✨', pos: 'top: 120px; left: 250px;', size: '1.5rem' },
+                { icon: '🌟', pos: 'bottom: 150px; right: 100px;', size: '1.5rem' }
+            ],
+            description: '크리스마스 영화를 만들고 있는 영화감독의 창작 공간이에요! 🎬🎄'
+        }
+    };
+    
+    return themes[personName] || {
+        emoji: '🏠',
+        bgGradient: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 255, 0.95) 100%)',
+        decorations: [
+            { icon: '🛏️', pos: 'bottom: 20px; left: 200px;', size: '3rem' },
+            { icon: '🪑', pos: 'bottom: 20px; right: 50px;', size: '2.5rem' },
+            { icon: '🪟', pos: 'top: 20px; right: 20px;', size: '2.5rem' }
+        ],
+        description: '따뜻하고 아늑한 방이에요! 🏠'
+    };
+}
+
 function renderRoomPage(personName) {
     const notes = Storage.getNotes(personName);
+    const theme = getRoomTheme(personName);
     
     return `
         <div class="nav-bar">
-            <div class="nav-title">🏠 ${personName}의 방</div>
+            <div class="nav-title">${theme.emoji} ${personName}의 방</div>
             <div class="nav-buttons">
                 <button class="btn btn-secondary" onclick="render('village')">← 마을로</button>
             </div>
         </div>
         
-        <div class="room-container fade-in">
+        <div class="room-container fade-in room-themed" style="background: ${theme.bgGradient};">
             <div class="room-header">
-                <h1 class="room-title">📝 ${personName}에게 보내는 롤링페이퍼</h1>
+                <h1 class="room-title">${theme.emoji} ${personName}에게 보내는 롤링페이퍼</h1>
                 <p class="room-description">
-                    이곳은 ${personName}님에게 보내는 롤링페이퍼 방입니다.<br>
+                    ${theme.description}<br>
                     메시지를 남기면 방 안 어딘가에 작은 쪽지가 숨어 나타나요.<br>
                     의자 아래, 책상 밑, 창틀 위 등 다양한 위치에 몰래 숨겨져 있어요! ❄️
                 </p>
             </div>
             
-            <div class="room-scene" id="roomScene">
-                <!-- 방 배경 -->
-                <div style="position: absolute; bottom: 20px; left: 50px; font-size: 4rem;">🛏️</div>
-                <div style="position: absolute; bottom: 20px; right: 50px; font-size: 3rem;">🪑</div>
-                <div style="position: absolute; top: 20px; left: 20px; font-size: 3rem;">🪟</div>
-                <div style="position: absolute; top: 20px; right: 20px; font-size: 3rem;">📚</div>
-                <div style="position: absolute; bottom: 100px; left: 300px; font-size: 3rem;">🕯️</div>
-                <div style="position: absolute; top: 200px; right: 100px; font-size: 3rem;">🪴</div>
+            <div class="room-scene" id="roomScene" style="background: ${theme.bgGradient};">
+                <!-- 방 장식들 -->
+                ${theme.decorations.map((dec, idx) => `
+                    <div style="position: absolute; ${dec.pos} font-size: ${dec.size}; z-index: 1;">${dec.icon}</div>
+                `).join('')}
                 
                 <!-- 쪽지들 -->
                 ${notes.map((note, index) => `
-                    <div class="note" style="left: ${note.x}px; top: ${note.y}px;" onclick="showNote(${index}, '${personName}')">
+                    <div class="note" style="left: ${note.x}px; top: ${note.y}px; z-index: 10;" onclick="showNote(${index}, '${personName}')">
                         📄
                     </div>
                 `).join('')}
@@ -1341,7 +1683,7 @@ function addMarshmallowTime() {
 // 선물교환 페이지 (원형 매칭)
 // ==========================================
 function renderGiftExchangePage() {
-    const defaultPeople = ['현준', '민지', '민경', '지영', '예은', '수인', '재우', '여민', '지윤', '정환', '지헌'];
+    const defaultPeople = ['현준', '민지', '민경', '지영', '예은', '수인', '재우', '여민', '지윤', '정환', '지헌', '한주'];
     
     return `
         <div class="nav-bar">
@@ -1465,32 +1807,23 @@ function renderPuzzlePage() {
         <div class="game-section fade-in">
             <div class="game-card">
                 <h2 class="game-title">📸 사진 순서 맞추기 퍼즐</h2>
-                <p class="mb-6">2020~2023년 풍선 앞 단체사진을 순서대로 정렬해보세요!<br>드래그 앤 드롭으로 순서를 바꿀 수 있어요.</p>
+                <p class="mb-6">사진을 보고 순서대로 정렬해보세요!<br>드래그 앤 드롭으로 순서를 바꿀 수 있어요.</p>
                 
                 <div class="puzzle-container" id="puzzleContainer">
-                    <div class="puzzle-item" draggable="true" data-year="2022">
-                        <div class="text-center">
-                            <div class="text-6xl mb-2">🎈</div>
-                            <div class="text-xl font-bold">2022</div>
-                        </div>
+                    <div class="puzzle-item" draggable="true" data-order="3">
+                        <img src="/static/3.jpg" alt="사진 3" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2248%22%3E3%3C/text%3E%3C/svg%3E';" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
                     </div>
-                    <div class="puzzle-item" draggable="true" data-year="2020">
-                        <div class="text-center">
-                            <div class="text-6xl mb-2">🎈</div>
-                            <div class="text-xl font-bold">2020</div>
-                        </div>
+                    <div class="puzzle-item" draggable="true" data-order="1">
+                        <img src="/static/1.jpg" alt="사진 1" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2248%22%3E1%3C/text%3E%3C/svg%3E';" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
                     </div>
-                    <div class="puzzle-item" draggable="true" data-year="2023">
-                        <div class="text-center">
-                            <div class="text-6xl mb-2">🎈</div>
-                            <div class="text-xl font-bold">2023</div>
-                        </div>
+                    <div class="puzzle-item" draggable="true" data-order="5">
+                        <img src="/static/5.jpg" alt="사진 5" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2248%22%3E5%3C/text%3E%3C/svg%3E';" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
                     </div>
-                    <div class="puzzle-item" draggable="true" data-year="2021">
-                        <div class="text-center">
-                            <div class="text-6xl mb-2">🎈</div>
-                            <div class="text-xl font-bold">2021</div>
-                        </div>
+                    <div class="puzzle-item" draggable="true" data-order="2">
+                        <img src="/static/2.jpg" alt="사진 2" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2248%22%3E2%3C/text%3E%3C/svg%3E';" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
+                    </div>
+                    <div class="puzzle-item" draggable="true" data-order="4">
+                        <img src="/static/4.jpg" alt="사진 4" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2248%22%3E4%3C/text%3E%3C/svg%3E';" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
                     </div>
                 </div>
                 
@@ -1553,10 +1886,10 @@ function handleDragEnd(e) {
 
 function checkPuzzleAnswer() {
     const items = document.querySelectorAll('.puzzle-item');
-    const currentOrder = Array.from(items).map(item => item.dataset.year);
-    const correctOrder = ['2020', '2021', '2022', '2023'];
+    const currentOrder = Array.from(items).map(item => item.dataset.order);
+    const correctOrder = ['1', '2', '3', '4', '5'];
     
-    const isCorrect = currentOrder.every((year, index) => year === correctOrder[index]);
+    const isCorrect = currentOrder.every((order, index) => order === correctOrder[index]);
     
     if (isCorrect) {
         playSound('success');
@@ -1605,11 +1938,13 @@ function renderGalleryPage() {
                         <h3 class="text-xl font-bold mb-3">업로드된 사진 (${photos.length})</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             ${photos.map((photo, index) => `
-                                <div class="card">
-                                    <img src="${photo.data}" alt="${photo.caption}" style="width: 100%; border-radius: 8px; margin-bottom: 0.5rem;">
-                                    <p class="font-bold">${photo.caption}</p>
+                                <div class="photo-card">
+                                    <div class="photo-wrapper">
+                                        <img src="${photo.data}" alt="${photo.caption}" style="width: 100%; border-radius: 8px;">
+                                        <button class="photo-delete-btn" onclick="deletePhoto(${index})" title="삭제">🗑️</button>
+                                    </div>
+                                    <p class="font-bold mt-2">${photo.caption}</p>
                                     <small class="text-gray-500">${new Date(photo.timestamp).toLocaleDateString('ko-KR')}</small>
-                                    <button class="btn btn-secondary mt-2 w-full" onclick="deletePhoto(${index})">🗑️ 삭제</button>
                                 </div>
                             `).join('')}
                         </div>
@@ -1622,19 +1957,20 @@ function renderGalleryPage() {
 
 function renderDefaultPhotos() {
     const defaultPhotos = [
-        { year: 2020, emoji: '🎈', color: '#ffcdd2' },
-        { year: 2021, emoji: '🎊', color: '#f8bbd0' },
-        { year: 2022, emoji: '🎉', color: '#e1bee7' },
-        { year: 2023, emoji: '🎁', color: '#d1c4e9' }
+        { src: '/static/1.jpg', caption: '추억의 사진 1' },
+        { src: '/static/2.jpg', caption: '추억의 사진 2' },
+        { src: '/static/3.jpg', caption: '추억의 사진 3' },
+        { src: '/static/4.jpg', caption: '추억의 사진 4' }
     ];
     
-    return defaultPhotos.map(photo => `
-        <div class="card" style="background: ${photo.color};">
-            <div class="text-center">
-                <div class="text-8xl mb-4">${photo.emoji}</div>
-                <div class="text-2xl font-bold">${photo.year}년 파티</div>
-                <div class="text-gray-600 mt-2">풍선 앞 단체 사진</div>
+    return defaultPhotos.map((photo, index) => `
+        <div class="photo-card">
+            <img src="${photo.src}" alt="${photo.caption}" style="width: 100%; border-radius: 8px;" onerror="this.onerror=null; this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='block';">
+            <div class="photo-placeholder" style="display: none; background: linear-gradient(135deg, #ffcdd2 0%, #f8bbd0 50%, #e1bee7 100%); padding: 3rem; border-radius: 8px; text-align: center;">
+                <div class="text-6xl mb-2">📷</div>
+                <div class="text-lg font-bold">${photo.caption}</div>
             </div>
+            <p class="font-bold mt-2">${photo.caption}</p>
         </div>
     `).join('');
 }
@@ -1724,9 +2060,17 @@ function initApp() {
     const currentUser = Storage.getCurrentUser();
     if (currentUser) {
         AppState.currentUser = currentUser;
-        render('hero');
+        // 저장된 페이지 상태가 있으면 복원, 없으면 hero 페이지로
+        const savedPage = Storage.getCurrentPage();
+        if (savedPage.page && savedPage.page !== 'invitation') {
+            render(savedPage.page, savedPage.data || {});
+        } else {
+            render('hero');
+        }
     } else {
-        render('login');
+        // 로그인되지 않은 사용자만 초대장 페이지로
+        Storage.clearCurrentPage();
+        render('invitation');
     }
 }
 

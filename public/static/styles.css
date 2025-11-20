@@ -164,7 +164,7 @@ body {
 /* 입력 필드 스타일 */
 .input {
     width: 100%;
-    padding: 12px 16px;
+    padding: 14px 18px;
     border: 2px solid #e0e0e0;
     border-radius: 12px;
     font-size: 1rem;
@@ -178,17 +178,108 @@ body {
     box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
+.btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+}
+
+.w-full {
+    width: 100%;
+}
+
+/* 초대장 소개 페이지 */
+.invitation-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.invitation-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 32px;
+    padding: 3rem 2rem;
+    max-width: 700px;
+    width: 100%;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    text-align: center;
+}
+
+.invitation-header {
+    margin-bottom: 2rem;
+}
+
+.invitation-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 2rem;
+}
+
+.invitation-content {
+    text-align: left;
+    line-height: 2;
+    margin-bottom: 2.5rem;
+}
+
+.invitation-text {
+    font-size: 1.1rem;
+    color: #555;
+    margin-bottom: 1.5rem;
+    line-height: 1.8;
+}
+
+.invitation-text.highlight {
+    font-weight: 600;
+    color: #667eea;
+    text-align: center;
+    font-size: 1.2rem;
+    margin: 2rem 0;
+}
+
+.invitation-text.sparkle {
+    text-align: center;
+    font-size: 1.15rem;
+    color: #764ba2;
+    font-weight: 500;
+    margin-top: 1.5rem;
+}
+
+.invitation-footer {
+    margin-top: 2.5rem;
+}
+
+.invitation-btn {
+    font-size: 1.3rem;
+    padding: 1.2rem 3rem;
+    border-radius: 50px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+    transition: all 0.3s ease;
+}
+
+.invitation-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(102, 126, 234, 0.5);
+}
+
 /* 로그인/회원가입 페이지 */
 .auth-container {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem;
+    padding: 2rem 1rem;
 }
 
 .auth-card {
-    max-width: 400px;
+    max-width: 450px;
     width: 100%;
 }
 
@@ -197,7 +288,24 @@ body {
     font-size: 2rem;
     font-weight: 700;
     color: #667eea;
+    margin-bottom: 0.5rem;
+}
+
+.auth-subtitle {
+    text-align: center;
+    font-size: 0.95rem;
+    color: #888;
     margin-bottom: 2rem;
+}
+
+.error-message {
+    background: #fee;
+    color: #c33;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    border: 1px solid #fcc;
 }
 
 .form-group {
@@ -290,19 +398,124 @@ body {
 }
 
 .house {
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 20px;
+    border-radius: 24px;
     padding: 2rem;
     text-align: center;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 
+        0 2px 8px rgba(0, 0, 0, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.05);
     position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+}
+
+.house.modern-house {
+    background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.95) 0%, 
+        rgba(250, 250, 255, 0.95) 100%);
+}
+
+/* 귀여운 파스텔톤 배경 */
+.house.pastel-mint {
+    background: linear-gradient(135deg, 
+        rgba(189, 236, 182, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-pink {
+    background: linear-gradient(135deg, 
+        rgba(255, 192, 203, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-lavender {
+    background: linear-gradient(135deg, 
+        rgba(230, 230, 250, 0.5) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-peach {
+    background: linear-gradient(135deg, 
+        rgba(255, 218, 185, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-blue {
+    background: linear-gradient(135deg, 
+        rgba(176, 224, 230, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-coral {
+    background: linear-gradient(135deg, 
+        rgba(255, 127, 80, 0.25) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-yellow {
+    background: linear-gradient(135deg, 
+        rgba(255, 255, 224, 0.5) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-purple {
+    background: linear-gradient(135deg, 
+        rgba(221, 160, 221, 0.35) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-rose {
+    background: linear-gradient(135deg, 
+        rgba(255, 228, 225, 0.5) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-sky {
+    background: linear-gradient(135deg, 
+        rgba(135, 206, 250, 0.3) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-cream {
+    background: linear-gradient(135deg, 
+        rgba(255, 253, 208, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house.pastel-teal {
+    background: linear-gradient(135deg, 
+        rgba(175, 238, 238, 0.4) 0%, 
+        rgba(255, 255, 255, 0.95) 100%);
+}
+
+.house::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, 
+        rgba(102, 126, 234, 0.6) 0%, 
+        rgba(118, 75, 162, 0.6) 50%, 
+        rgba(240, 147, 251, 0.6) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
 }
 
 .house:hover {
-    transform: translateY(-10px) scale(1.05);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    transform: translateY(-8px);
+    box-shadow: 
+        0 12px 32px rgba(102, 126, 234, 0.15),
+        0 4px 12px rgba(0, 0, 0, 0.1);
+    border-color: rgba(102, 126, 234, 0.3);
+}
+
+.house:hover::before {
+    opacity: 1;
 }
 
 .house-decoration {
@@ -328,6 +541,13 @@ body {
     max-width: 1200px;
     margin: 0 auto;
     padding: 2rem;
+    border-radius: 24px;
+    transition: all 0.3s ease;
+}
+
+.room-themed {
+    min-height: 100vh;
+    background-attachment: fixed;
 }
 
 .room-header {
@@ -534,6 +754,15 @@ body {
     cursor: grab;
     transition: all 0.3s ease;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    position: relative;
+}
+
+.puzzle-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
 }
 
 .puzzle-item:active {
@@ -553,22 +782,13 @@ body {
 /* 컨페티 애니메이션 */
 .confetti {
     position: fixed;
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
     background: #f093fb;
-    animation: confetti-fall 3s linear;
+    border-radius: 50%;
     z-index: 3000;
-}
-
-@keyframes confetti-fall {
-    0% {
-        transform: translateY(-100px) rotate(0deg);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(100vh) rotate(720deg);
-        opacity: 0;
-    }
+    pointer-events: none;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
 }
 
 /* 네비게이션 */
@@ -597,6 +817,64 @@ body {
 
 /* 반응형 디자인 */
 @media (max-width: 768px) {
+    /* 초대장 페이지 모바일 */
+    .invitation-container {
+        padding: 1rem 0.75rem;
+    }
+    
+    .invitation-card {
+        padding: 2rem 1.5rem;
+        border-radius: 24px;
+    }
+    
+    .invitation-title {
+        font-size: 1.8rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .invitation-text {
+        font-size: 1rem;
+        line-height: 1.7;
+        margin-bottom: 1.2rem;
+    }
+    
+    .invitation-text.highlight {
+        font-size: 1.1rem;
+        margin: 1.5rem 0;
+    }
+    
+    .invitation-text.sparkle {
+        font-size: 1.05rem;
+    }
+    
+    .invitation-btn {
+        font-size: 1.1rem;
+        padding: 1rem 2rem;
+        width: 100%;
+    }
+    
+    /* 로그인 페이지 모바일 */
+    .auth-container {
+        padding: 1rem 0.75rem;
+    }
+    
+    .auth-card {
+        padding: 2rem 1.5rem;
+    }
+    
+    .auth-title {
+        font-size: 1.6rem;
+    }
+    
+    .auth-subtitle {
+        font-size: 0.9rem;
+    }
+    
+    /* 히어로 페이지 모바일 */
+    .hero {
+        padding: 2rem 1rem;
+    }
+    
     .hero-title {
         font-size: 2rem;
     }
@@ -607,19 +885,30 @@ body {
     
     .info-grid {
         grid-template-columns: 1fr;
+        padding: 0 1rem;
     }
     
     .village-grid {
         grid-template-columns: repeat(2, 1fr);
         gap: 1rem;
+        padding: 1rem;
+    }
+    
+    .house {
+        padding: 1.5rem 1rem;
     }
     
     .house-icon {
         font-size: 3rem;
     }
     
-    .room-scene {
-        height: 400px;
+.room-scene {
+    height: 500px;
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 2rem 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     }
     
     .puzzle-item {
@@ -627,9 +916,76 @@ body {
         height: 150px;
     }
     
+    .puzzle-container {
+        gap: 0.75rem;
+    }
+    
     .nav-bar {
         flex-direction: column;
         gap: 1rem;
+        padding: 1rem;
+    }
+    
+    .nav-title {
+        font-size: 1rem;
+    }
+    
+    .nav-buttons .btn-secondary {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+    }
+    
+    .card {
+        padding: 1.5rem;
+        border-radius: 20px;
+    }
+    
+    .btn {
+        padding: 10px 24px;
+        font-size: 0.95rem;
+    }
+    
+    .input {
+        padding: 12px 14px;
+        font-size: 0.95rem;
+    }
+    
+    .photo-delete-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+        top: 6px;
+        right: 6px;
+    }
+    
+    .sound-toggle {
+        width: 45px;
+        height: 45px;
+        font-size: 1.3rem;
+        top: 15px;
+        right: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .invitation-title {
+        font-size: 1.5rem;
+    }
+    
+    .invitation-text {
+        font-size: 0.95rem;
+    }
+    
+    .auth-title {
+        font-size: 1.4rem;
+    }
+    
+    .village-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .house {
+        padding: 1.2rem 0.8rem;
     }
 }
 
@@ -648,6 +1004,102 @@ body {
     to {
         transform: rotate(360deg);
     }
+}
+
+/* 사진 갤러리 스타일 */
+.photo-card {
+    position: relative;
+}
+
+.photo-wrapper {
+    position: relative;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.photo-delete-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    z-index: 10;
+}
+
+.photo-delete-btn:hover {
+    background: rgba(255, 77, 77, 0.9);
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(255, 77, 77, 0.3);
+}
+
+.photo-delete-btn:active {
+    transform: scale(0.95);
+}
+
+/* 텔레스트레이션 관련 스타일 */
+.player-order-item {
+    transition: all 0.2s ease;
+}
+
+.player-order-item.drag-over {
+    border: 2px dashed #667eea;
+    background: rgba(102, 126, 234, 0.1);
+}
+
+.player-order-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.timeline-container {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.timeline-item {
+    position: relative;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -1.5rem;
+    top: 0;
+    bottom: -1rem;
+    width: 2px;
+    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+}
+
+.timeline-item:last-child::before {
+    display: none;
+}
+
+.timeline-number {
+    position: absolute;
+    left: -2rem;
+    top: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.875rem;
+    z-index: 10;
 }
 
 /* 숨김 */
